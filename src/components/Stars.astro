@@ -8,6 +8,7 @@
 		width: 100%;
 		height: 100%;
 		z-index: 0;
+		transform: translateZ(0);
 		pointer-events: none;
 		opacity: .92;
 	}
@@ -54,8 +55,8 @@
 		let nextMeteor = performance.now() + 5000 + Math.random() * 5000;
 
 		const starCount = () => {
-			const count = Math.floor((width * height) / (lowPower ? 17000 : 14500));
-			return Math.max(48, Math.min(count, lowPower ? 82 : 160));
+			const count = Math.floor((width * height) / (lowPower ? 9000 : 7000));
+			return Math.max(96, Math.min(count, lowPower ? 160 : 340));
 		};
 
 		const createStar = (): Star => ({
@@ -69,15 +70,26 @@
 		});
 
 		const resize = (rebuild = true) => {
-			width = window.innerWidth;
-			height = window.innerHeight;
+			const nextWidth = window.innerWidth;
+			const nextHeight = window.innerHeight;
+			// Mobilde kaydırırken adres çubuğu yüzünden yalnızca yükseklik değişir.
+			// Bu durumda yıldızları yeniden üretme, canvas'ı sadece gerekirse büyüt.
+			const widthChanged = nextWidth !== width;
+			if (!widthChanged && stars.length && nextHeight <= height) return;
+			width = nextWidth;
+			height = nextHeight;
 			ratio = Math.min(window.devicePixelRatio || 1, lowPower ? 1.25 : 1.75);
 			canvas.width = Math.floor(width * ratio);
 			canvas.height = Math.floor(height * ratio);
 			canvas.style.width = `${width}px`;
 			canvas.style.height = `${height}px`;
 			context.setTransform(ratio, 0, 0, ratio, 0, 0);
-			if (rebuild || !stars.length) stars = Array.from({ length: starCount() }, createStar);
+			if (!widthChanged && stars.length) {
+				const missing = starCount() - stars.length;
+				if (missing > 0) stars.push(...Array.from({ length: missing }, createStar));
+			} else if (rebuild || !stars.length) {
+				stars = Array.from({ length: starCount() }, createStar);
+			}
 		};
 
 		const draw = (time: number, update = true) => {
@@ -105,7 +117,7 @@
 					y: Math.random() * height * .3,
 					progress: 0,
 					length: 90 + Math.random() * 60,
-					speed: 9,
+					speed: 16,
 					angle: Math.PI / 4,
 				};
 			}
